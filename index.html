@@ -3,7 +3,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Surf Desk">
 <meta name="theme-color" content="#061923">
-<title>Surf Desk v1.1 · El Granada</title>
+<title>Surf Desk v1.2 · El Granada</title>
 <style>
 *{box-sizing:border-box}body{background:#061923;color:#f1faf8;font:14px system-ui;margin:auto;max-width:760px;padding:clamp(12px,4vw,26px);font-variant-numeric:tabular-nums}
 header,section,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -49,14 +49,48 @@ td,th{padding:8px 0}#now section,#now article{padding:9px}
 #now strong{font-size:32px}#sun{font-size:12px}footer{margin-top:2px}
 #turns{font-size:12px}#slider{height:24px}
 }
+
+nav button{padding:4px;font-size:13px}
+#camera,#stats{display:grid;gap:8px}
+#player{border-radius:12px;overflow:hidden;background:#000;aspect-ratio:4/3;width:100%;position:relative}
+iframe{position:absolute;inset:0;border:0;width:100%;height:100%}
+#stats{grid-template-columns:1fr 1fr;background:#102c39;border-radius:12px;padding:12px}
+#stats strong{font-size:25px}
+#stats b{display:block;margin:4px 0}
+#temps{font-size:12px;color:#ffda97;line-height:1.6}
+#tools{display:flex;gap:8px;margin-top:8px}
+#tools>*{flex:1;font-size:12px;padding:3px}
+@media(min-width:570px){
+#camera{grid-template-columns:3fr 2fr;align-items:center}
+#stats{grid-template-columns:1fr;gap:9px}
+#stats strong{font-size:21px}
+#stats p{font-size:12px}
+#cs,#cw{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+}
+@media(orientation:landscape) and (max-height:450px){
+body:has(#camera:not([hidden])) header{display:none}
+#camera{grid-template-columns:min(59%,calc((100vh - 115px)*1.333)) 1fr}
+#stats{gap:4px;padding:8px}
+#stats h2{font-size:10px}#stats strong{line-height:1.2}
+#stats b{margin:1px 0}
+#tools{margin-top:6px}
+}
 </style>
 <header><div><small>El Granada · <span id="clock"></span> PT</small><h1>Surfers Beach</h1></div>
-<a href="https://www.smharbor.com/live-camera-feed-surfers-beach" target="_blank" rel="noopener">Live camera</a></header>
+<a href="https://www.smharbor.com/live-camera-feed-surfers-beach" target="_blank" rel="noopener">Harbor page ↗</a></header>
 <p id="warn" role="status">Fetching coastal conditions…</p>
-<nav aria-label="Views"><button aria-pressed="true" data-view="now">Now</button><button aria-pressed="false" data-view="tides">Tides</button><button aria-pressed="false" data-view="forecast">Forecast</button></nav>
-<main id="now"><section><div><h2>Offshore swell</h2><div id="swell">—</div></div><div><h2>Beach wind</h2><div id="wind">—</div></div></section>
+<nav aria-label="Views"><button aria-pressed="true" data-view="camera">Camera</button><button aria-pressed="false" data-view="now">Now</button><button aria-pressed="false" data-view="tides">Tides</button><button aria-pressed="false" data-view="forecast">Forecast</button></nav>
+<div id="camera">
+<div id="player"></div>
+<div id="stats"><div><h2>Offshore swell</h2><div id="cs"></div></div>
+<div><h2>Beach wind</h2><div id="cw"></div></div>
+<div><h2>Pillar Point tide</h2><b id="ct"></b><p id="cn"></p></div>
+<div id="temps"></div></div>
+</div>
+<div id="tools"><a href="https://www.smharbor.com/live-camera-feed-surfers-beach" target="_blank" rel="noopener">Harbor page</a><a id="direct" href="https://vauth.command.verkada.com/__v/smchd/embed/html/a1ca3d02-2928-4125-a5a0-b423e62d76c3/" target="_blank" rel="noopener">Open player</a><button id="retry">Reload camera</button></div>
+<main hidden id="now"><section><div><h2>Offshore swell</h2><div id="swell">—</div></div><div><h2>Beach wind</h2><div id="wind">—</div></div></section>
 <article><h2>Pillar Point · Tide</h2><div id="summary">—</div><p id="next"></p></article>
-</main><div id="sun"></div>
+</main><div hidden id="sun"></div>
 <article hidden id="tides"><div class="row"><h2>Pillar Point · Tide</h2><b id="level"></b></div>
 <p id="read">Predicted · ft above MLLW</p>
 <svg id="chart" viewBox="0 0 400 110" preserveAspectRatio="none" aria-label="24 hour tide prediction"></svg>
@@ -147,14 +181,32 @@ function render(){
  $('warn').textContent=(offline?'Disconnected · ':'')+issues.join(' · ')
  $('sources').innerHTML=Object.entries(state).map(([k,s])=>k+' fetched '+(s.fetched?tm(s.fetched*1000):'—')).join(' · ')+'<br>'
  $('summary').textContent=$('level').textContent||'Unavailable'
+ $('cs').innerHTML=$('swell').innerHTML
+ $('cw').innerHTML=$('wind').innerHTML
+ $('ct').textContent=$('summary').textContent
+ $('temps').textContent=$('sun').textContent
+ $('cn').textContent=$('turns').textContent.split('/')[0]
  $('next').textContent=$('turns').textContent.split('/')[0]
 }
+function openCamera(){
+ const frame=document.createElement('iframe')
+ frame.title='Surfers Beach · San Mateo County Harbor District'
+ frame.allow='autoplay; fullscreen; picture-in-picture'
+ frame.allowFullscreen=true
+ frame.src=$('direct').href
+ $('player').replaceChildren(frame)
+}
+$('retry').onclick=openCamera
+openCamera()
 for(const btn of document.querySelectorAll('nav button')){
  btn.onclick=()=>{
  for(const b of document.querySelectorAll('nav button')){
   b.setAttribute('aria-pressed',String(b===btn))
   $(b.dataset.view).hidden=b!==btn
  }
+ $('tools').hidden=btn.dataset.view!=='camera'
+ if($('tools').hidden)$('player').replaceChildren()
+ else if(!$('player').firstChild)openCamera()
  $('sun').hidden=btn.dataset.view!=='now'
  }
 }
