@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Surf Desk">
+<meta name="theme-color" content="#061923">
+<title>Surf Desk v1.1 · El Granada</title>
+<style>
+*{box-sizing:border-box}body{background:#061923;color:#f1faf8;font:14px system-ui;margin:auto;max-width:760px;padding:clamp(12px,4vw,26px);font-variant-numeric:tabular-nums}
+header,section,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font-size:clamp(20px,5vw,29px);margin:3px 0 0;letter-spacing:-.7px}
+small,h2{font-size:11px;text-transform:uppercase;letter-spacing:1.4px;color:#79e1d0;font-weight:650;margin:0}
+header{margin-bottom:16px}button,a{font:inherit;color:#93ead8;border:1px solid #31535d;background:transparent;border-radius:9px;padding:7px 11px;text-decoration:none;cursor:pointer}
+article,section{background:#102c39;border:1px solid #1c404c;border-radius:16px;padding:15px;margin-bottom:10px}
+section>div{flex:1;min-width:0}section>div+div{border-left:1px solid #30505a;padding-left:14px}
+strong{font-size:clamp(25px,7vw,40px);font-weight:550;line-height:1.45;letter-spacing:-1px}
+em{font-style:normal;font-size:15px;color:#b2cbd3;letter-spacing:0}
+p,footer,summary,details{font-size:12px;color:#b1cad3;margin:0;line-height:1.6}
+#sun{color:#ffd595;margin:10px 0 12px;text-align:center}
+#chart{width:100%;display:block;height:110px;touch-action:pan-y;cursor:crosshair}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:13px}
+th,td{padding:8px 0;border-bottom:1px solid #234450}th:first-child,td:first-child{text-align:left}
+th{color:#98b9c4;font-weight:400}tr:last-child td{border:0}
+summary{cursor:pointer}details{margin-top:8px}#warn{color:#ffd595;margin-bottom:6px}
+@media(max-width:395px){article,section{padding:10px}table{font-size:12px}small,h2{letter-spacing:.6px}p{font-size:11px}}
+
+body{padding:12px;background:linear-gradient(160deg,#0b2937,#061923 60%);min-height:100vh}
+header{margin-bottom:10px}a,button{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+header a{background:#82e4ce;color:#083335;font-weight:700;border:0}
+nav{display:flex;gap:6px;margin:10px 0}nav button{flex:1;font-weight:600}
+button[aria-pressed=true]{background:#174a54;color:white;border-color:#70cbbe}
+[hidden]{display:none!important}
+#now section{padding:18px 12px}#now strong{font-size:clamp(32px,8vw,50px)}
+#summary{font-size:23px;letter-spacing:-.5px;margin:5px 0}
+#sun{font-size:13px;line-height:1.9}
+#slider{height:30px;margin:0}
+#turns{font-size:13px}#chart{height:130px}
+footer{margin-top:8px}summary{padding:10px 0}
+details a{border:none;padding:0 5px}
+th,td{padding:15px 0}
+@media(min-width:590px){
+#now{display:grid;grid-template-columns:1.16fr 1fr;gap:9px}
+#now section,#now article{margin:0;padding:12px}
+#now strong{font-size:36px}#summary{font-size:20px}#sun{margin:3px 0;text-align:left}
+}
+@media(orientation:landscape) and (max-height:450px){
+body{padding:6px 12px}header{margin-bottom:2px}h1{font-size:20px}
+nav{margin:4px 0 7px}#chart{height:78px}article{padding:8px 12px;margin:0}
+td,th{padding:8px 0}#now section,#now article{padding:9px}
+#now strong{font-size:32px}#sun{font-size:12px}footer{margin-top:2px}
+#turns{font-size:12px}#slider{height:24px}
+}
+</style>
+<header><div><small>El Granada · <span id="clock"></span> PT</small><h1>Surfers Beach</h1></div>
+<a href="https://www.smharbor.com/live-camera-feed-surfers-beach" target="_blank" rel="noopener">Live camera</a></header>
+<p id="warn" role="status">Fetching coastal conditions…</p>
+<nav aria-label="Views"><button aria-pressed="true" data-view="now">Now</button><button aria-pressed="false" data-view="tides">Tides</button><button aria-pressed="false" data-view="forecast">Forecast</button></nav>
+<main id="now"><section><div><h2>Offshore swell</h2><div id="swell">—</div></div><div><h2>Beach wind</h2><div id="wind">—</div></div></section>
+<article><h2>Pillar Point · Tide</h2><div id="summary">—</div><p id="next"></p></article>
+</main><div id="sun"></div>
+<article hidden id="tides"><div class="row"><h2>Pillar Point · Tide</h2><b id="level"></b></div>
+<p id="read">Predicted · ft above MLLW</p>
+<svg id="chart" viewBox="0 0 400 110" preserveAspectRatio="none" aria-label="24 hour tide prediction"></svg>
+<input type="range" id="slider" min="0" max="240" value="0" style="width:100%;accent-color:#74e2ce" aria-label="Inspect predicted tide">
+<p id="turns"></p></article>
+<article hidden id="forecast"><div class="row"><h2>Next 3 days</h2><p>8 AM Pacific</p></div>
+<table><thead><tr><th>Day</th><th>Swell · ft</th><th>Period</th><th>Wind · mph</th></tr></thead><tbody id="days"></tbody></table></article>
+<footer><span id="stamp"></span><button id="refresh">Refresh</button></footer>
+<details><summary>Sources & reading times</summary><div id="sources"></div>
+<a href="https://open-meteo.com/">Open-Meteo</a> · Hourly modeled weather and offshore swell. Breaking waves may differ. Wind labels assume an ENE offshore direction (65° ±45°).<br>
+NOAA · 9414131 tide predictions, relative to mean lower low water. Sea temperature is modeled offshore. <a href="https://www.ndbc.noaa.gov/station_page.php?station=46012">Compare buoy 46012</a></details>
+<script>
+const $=id=>document.getElementById(id), zone='America/Los_Angeles'
+const fmt=(d,opt)=>new Date(d).toLocaleString('en-US',{timeZone:zone,...opt})
+const tm=d=>fmt(d,{hour:'numeric',minute:'2-digit'})
+const num=(v,u='')=>Number.isFinite(v)?v.toFixed(1)+u:'—'
+const dir=d=>d==null?'—':'N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW'.split(' ')[Math.round(d/22.5)%16]
+function windType(d,v){
+ if(v==null||d==null)return ''
+ if(v<1)return 'Calm'
+ const angle=Math.abs((d-65+540)%360-180)
+ return angle<=45?'Offshore':angle>=135?'Onshore':'Cross-shore'
+}
+let state={},offline=false,points=[]
+function inspect(i){
+ if(!points.length)return
+ $('slider').value=i
+ const [t,v]=points[i]
+ $('read').textContent=fmt(t*1000,{weekday:'short'})+' '+tm(t*1000)+' · '+num(v,' ft MLLW')
+ $('marker').setAttribute('x1',i*400/240)
+ $('marker').setAttribute('x2',i*400/240)
+}
+$('slider').oninput=e=>inspect(+e.target.value)
+function scrub(e){
+ const r=$('chart').getBoundingClientRect()
+ inspect(Math.max(0,Math.min(240,Math.round((e.clientX-r.left)/r.width*240))))
+}
+$('chart').onpointermove=scrub
+$('chart').onclick=scrub
+function chart(rows){
+ points=rows.filter(r=>r[0]>=Date.now()/1000-180).slice(0,241)
+ if(points.length!==241){
+ points=[];$('chart').innerHTML='';$('read').textContent='Tide predictions unavailable'
+ $('turns').textContent=$('level').textContent='';$('slider').disabled=true;return
+ }
+ $('slider').disabled=false
+ let v=points.map(r=>r[1]),lo=Math.min(...v),hi=Math.max(...v)
+ $('level').textContent=num(v[0],' ft')+(v[5]>v[0]?' rising':' falling')
+ const path=v.map((n,i)=>i*400/240+','+(78-66*(n-lo)/(hi-lo||1))).join(' ')
+ let svg='<defs><linearGradient id="sea" x2="0" y2="1"><stop stop-color="#42dcca" stop-opacity=".45"/><stop offset="1" stop-color="#42dcca" stop-opacity=".03"/></linearGradient></defs>'
+ svg+='<polygon points="0,86 '+path+' 400,86" fill="url(#sea)"/><polyline points="'+path+'" fill="none" stroke="#74e2ce" stroke-width="2.4"/>'
+ for(let i=0;i<=4;i++)svg+='<text x="'+i*100+'" y="105" fill="#aecad2" font-size="12" text-anchor="'+(i===0?'start':i===4?'end':'middle')+'">'+(i===0?'Now':i===4?'+24h':fmt(points[i*60][0]*1000,{hour:'numeric'}))+'</text>'
+ $('chart').innerHTML=svg+'<line id="marker" y2="86" stroke="#ffdb92" stroke-width="2"/>'
+ let turns=[]
+ for(let i=1;i<240;i++){
+ if((v[i]>v[i-1]&&v[i]>=v[i+1])||(v[i]<v[i-1]&&v[i]<=v[i+1]))
+ turns.push((v[i]>v[i-1]?'High ':'Low ')+tm(points[i][0]*1000)+' · '+num(v[i],' ft'))
+ }
+ $('turns').textContent=turns.slice(0,2).join('    /    ')
+ inspect(0)
+}
+function render(){
+ const now=Date.now(),age=t=>(now/1000-t)/60
+ const issues=[]
+ const src=(k,label)=>{
+ const s=state[k]
+ if(!s?.data||age(s.fetched)>180){issues.push(label+' unavailable');return {}}
+ if(s.error||age(s.fetched)>30)issues.push(label+' cached')
+ return s.data}
+ const sea=src('sea','Swell'),air=src('air','Weather'),tide=src('tide','Tide')
+ const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(now).map(x=>[x.type,x.value]))
+ const date=p.year+'-'+p.month+'-'+p.day,key=date+'T'+p.hour+':00'
+ const [h,d,t,c]=sea.hours?.[key]||[],[a,w,b]=air.hours?.[key]||[]
+ $('swell').innerHTML='<strong>'+num(h)+' <em>ft</em></strong><p>'+dir(d)+' · '+num(t,' s')+'</p>'
+ $('wind').innerHTML='<strong>'+num(w)+' <em>mph</em></strong><p>'+dir(b)+' · '+windType(b,w)+'</p>'
+ const sun=air.sun,idx=sun?.time.indexOf(date)
+ const light=k=>sun?.[k]?.[idx]?.slice(11)||'—'
+ $('sun').textContent='Air '+num(a,'°F')+' · Sea est. '+num(Number.isFinite(c)?c*1.8+32:null,'°F')+' · Sun '+light('sunrise')+'–'+light('sunset')
+ $('days').innerHTML=''
+ for(let i=1;i<=3;i++){
+ const day=new Date(date+'T12:00Z');day.setUTCDate(day.getUTCDate()+i)
+ const k=day.toISOString().slice(0,10)+'T08:00'
+ const [height,bearing,period]=sea.hours?.[k]||[],[,speed,from]=air.hours?.[k]||[]
+ const row=$('days').insertRow()
+ for(const val of [fmt(day,{weekday:'short'})+' '+day.getUTCDate(),num(height)+' '+dir(bearing),num(period,'s'),num(speed)+' '+dir(from)])row.insertCell().textContent=val
+ }
+ chart(Array.isArray(tide)?tide:[])
+ $('warn').textContent=(offline?'Disconnected · ':'')+issues.join(' · ')
+ $('sources').innerHTML=Object.entries(state).map(([k,s])=>k+' fetched '+(s.fetched?tm(s.fetched*1000):'—')).join(' · ')+'<br>'
+ $('summary').textContent=$('level').textContent||'Unavailable'
+ $('next').textContent=$('turns').textContent.split('/')[0]
+}
+for(const btn of document.querySelectorAll('nav button')){
+ btn.onclick=()=>{
+ for(const b of document.querySelectorAll('nav button')){
+  b.setAttribute('aria-pressed',String(b===btn))
+  $(b.dataset.view).hidden=b!==btn
+ }
+ $('sun').hidden=btn.dataset.view!=='now'
+ }
+}
+async function request(url,params){
+ const controller=new AbortController()
+ const timer=setTimeout(()=>controller.abort(),14000)
+ try{
+ const r=await fetch(url+'?'+new URLSearchParams(params),{signal:controller.signal})
+ if(!r.ok)throw Error(r.status)
+ return await r.json()
+ }finally{clearTimeout(timer)}
+}
+async function getData(name){
+ if(name==='tide'){
+ const date=new Date().toISOString().slice(0,10).replaceAll('-','')
+ const data=await request('https://api.tidesandcurrents.noaa.gov/api/prod/datagetter',
+ {product:'predictions',application:'SurfDesk',begin_date:date,range:50,datum:'MLLW',station:9414131,time_zone:'gmt',units:'english',interval:6,format:'json'})
+ const rows=data.predictions.map(r=>[Date.parse(r.t.replace(' ','T')+':00Z')/1000,Number(r.v)])
+ if(rows.length<241||rows.some(r=>!r.every(Number.isFinite)))throw Error('Incomplete tide series')
+ return rows
+ }
+ const sea=name==='sea'
+ const fields=sea?'swell_wave_height,swell_wave_direction,swell_wave_period,sea_surface_temperature':'temperature_2m,wind_speed_10m,wind_direction_10m'
+ const opts=sea?{length_unit:'imperial'}:{daily:'sunrise,sunset',wind_speed_unit:'mph',temperature_unit:'fahrenheit'}
+ const data=await request(sea?'https://marine-api.open-meteo.com/v1/marine':'https://api.open-meteo.com/v1/forecast',
+ {latitude:sea?37.48:37.50,longitude:sea?-122.52:-122.47,hourly:fields,timezone:zone,forecast_days:4,...opts})
+ const h=data.hourly,hours={}
+ h.time.forEach((t,i)=>hours[t]=fields.split(',').map(k=>h[k]?.[i]))
+ if(!h.time.length)throw Error('No forecast')
+ return {hours,sun:data.daily}
+}
+let last=0
+async function refresh(){
+ if($('refresh').disabled)return
+ $('refresh').disabled=true
+ $('refresh').textContent='Checking…'
+ await Promise.all(['air','sea','tide'].map(async name=>{
+ try{state[name]={data:await getData(name),fetched:Date.now()/1000}}
+ catch{state[name]={...state[name],error:true}}
+ }))
+ last=Date.now()
+ try{localStorage.setItem('surf-v11',JSON.stringify(state))}catch{}
+ $('refresh').disabled=false
+ $('refresh').textContent='Refresh'
+ $('stamp').textContent='Checked '+tm(last)+' PT · Every 15 min'
+ render()
+}
+function tick(){
+ $('clock').textContent=tm(Date.now())
+ if(!document.hidden&&Date.now()-last>=900000)refresh()
+}
+try{state=JSON.parse(localStorage.getItem('surf-v11'))||{}}catch{}
+if(Object.keys(state).length)render()
+$('refresh').onclick=refresh
+document.addEventListener('visibilitychange',tick)
+window.addEventListener('online',refresh)
+tick()
+setInterval(tick,15000)
+</script></html>
